@@ -34,3 +34,14 @@ Your security team wants to guarantee that no user—not even a Project Owner—
 *Wrong pick: B — While the Organization Policy constraints are applied on the production folder, `roles/orgpolicy.policyAdmin` can only be granted at the Organization level (not directly on a Folder or Project; use IAM Conditions with Tags to scope delegation).*
 **Answer: A — Enforce both constraints on the production folder and grant `roles/orgpolicy.policyAdmin` at the Organization level.**
 
+#### 4 - VM Block Storage & Hyperdisk - hazy
+You are deploying a high-throughput transactional PostgreSQL database on Compute Engine using the `n4-standard-16` machine type. The database requires synchronous two-zone high availability (RPO = 0) within `us-central1` and the ability to independently scale provisioned IOPS and throughput without resizing disk capacity. Which block storage option should you configure?
+- A. Regional Persistent Disk (`pd-ssd`) replicated across `us-central1-a` and `us-central1-b`
+- B. Local SSD attached in RAID-0 across two zones
+- C. Google Cloud Hyperdisk Balanced High Availability (`hyperdisk-balanced-high-availability`)
+- D. Google Cloud Hyperdisk Throughput (`hyperdisk-throughput`) with Asynchronous Replication
+
+*Wrong/hazy pick: D — Asynchronous Replication cannot guarantee RPO = 0 (writes return before reaching the second site, so recent transactions can be lost), and `hyperdisk-throughput` is zonal with HDD-like latency meant for sequential analytics (Hadoop/Spark/Kafka) where only throughput is provisioned (not independent IOPS + throughput). Also note `pd-ssd` (A) scales performance with disk size and is unsupported on `N4`/`C4` machine series, and Local SSD (B) is ephemeral and zonal.*
+**Answer: C — Google Cloud Hyperdisk Balanced High Availability (`hyperdisk-balanced-high-availability`).**
+
+
