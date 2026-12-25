@@ -63,3 +63,33 @@ close
 *Wrong pick: I chose the 10-gigabit network, and 100-gigabit network answer. This question is
 asking about the two provisioning/management modes for VPCs, not speeds or other attributes.*
 **Answer: Auto mode network and custom mode network.**
+
+#### 7 - Cloud Deployment Manager (`--preview`)
+You have an existing Deployment Manager template deployed on the Google Cloud Platform. You recently developed some significant changes on the said template and you want to implement the new changes. But first, you need to confirm that all defined resources' dependencies are met before deploying the template to the project. You want the quickest way to get feedback on the changes you made. What should you do?
+- Maximize the use of the built-in, Python-based granular logging statements within the Deployment Manager template.
+- Create a deployment in the same project with the new template and use the `--preview` flag. Carefully observe the state of interdependent resources and if there are errors in the summary table.
+- On the Cloud Logging page of the GCP Console, visit the Logs Explorer and monitor the activity of the Deployment Manager execution by filtering the logs.
+- Create a deployment on a separate project with the new template using the same configuration. Monitor the project for failures.
+
+*Wrong pick: "Maximize the use of the built-in, Python-based granular logging statements within the Deployment Manager template." — Deployment Manager Python templates only run in a sandboxed expansion step to generate resource definitions and have no built-in granular logging framework to validate dependencies pre-deployment. Using `--preview` validates syntax and interdependent resource states before provisioning actual resources (similar to `terraform plan`).*
+**Answer: Create a deployment in the same project with the new template and use the `--preview` flag. Carefully observe the state of interdependent resources and if there are errors in the summary table.**
+
+#### 8 - Cloud Billing IAM Roles (Project Billing Manager vs. Billing Administrator)
+You are setting up a new billing account for your team. You want to link this billing account with an existing project called `proj-dev`. What should you do?
+- Confirm that you have the Billing Administrator role for the billing account. Using the Cloud Console, link the existing billing account to the `proj-dev` project.
+- Confirm that you have the Project Billing Manager role for the project. Using the Cloud Console, link the existing billing account to the `proj-dev` project.
+- Confirm that you have the Project Billing Manager role for the project. Create a new billing account. Update the `proj-dev` project to use the billing account that you just created.
+- Confirm that you have the Billing Administrator role for the billing account. Create a new project. Link the newly created project to the existing billing account.
+
+*Wrong pick: Assumed Billing Administrator (Option 1) was needed. Linking a project to a billing account requires permission on both sides (`Project Billing Manager`/Owner on the project + `Billing Account User`/`Billing Account Administrator` on the billing account). Creating a new billing account automatically grants you `Billing Account Administrator` on it, so the role you must confirm beforehand is `Project Billing Manager` on `proj-dev`. Also watch the wording: Options 1, 2, and 4 reference an "existing" billing account instead of creating a new one.*
+**Answer: Confirm that you have the Project Billing Manager role for the project. Create a new billing account. Update the `proj-dev` project to use the billing account that you just created.**
+
+#### 9 - BigQuery On-Demand Pricing & Dry Run
+It's the end of the quarter and you are required to generate a report for data found in your BigQuery dataset. You want to execute a query in BigQuery, but you suspect it will return a large chunk of records. You need to find out how much your query would cost before running it, especially since you are using on-demand pricing. What should you do?
+- Execute a `SELECT COUNT (*)` query against your BigQuery dataset to get an idea of the total number of records your query will look through. Convert the total number of records to dollars using the Pricing Calculator.
+- Switch to Flat-Rate pricing and run the query. Once done, change it back to on-demand pricing to avoid any additional cost.
+- Use Cloud Shell to execute a dry run query to determine the number of bytes read for the query. Utilize the Pricing Calculator to convert that bytes estimate to dollars.
+- Utilize Cloud Shell to execute a dry run query to determine the number of bytes returned by your query. Utilize the Pricing Calculator to convert that bytes estimate to dollars.
+
+*Wrong pick: Option 4 ("bytes returned") instead of Option 3 ("bytes read"). BigQuery on-demand pricing bills by bytes read/scanned—not bytes returned—and a dry run (`bq query --dry_run`) only estimates bytes read without executing the query, so it cannot determine bytes returned.*
+**Answer: Use Cloud Shell to execute a dry run query to determine the number of bytes read for the query. Utilize the Pricing Calculator to convert that bytes estimate to dollars.**
