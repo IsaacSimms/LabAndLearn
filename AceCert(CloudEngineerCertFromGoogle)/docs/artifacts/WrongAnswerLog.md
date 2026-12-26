@@ -114,3 +114,14 @@ Your compliance team requires an object storage bucket in the United States that
 
 *Hazy note: Got B after reviewing `--rpo=ASYNC_TURBO` — **RPO** (Recovery Point Objective) is the max data loss tolerated in time, and replication is the mechanism that achieves it. The `--rpo=ASYNC_TURBO` flag enables **Turbo Replication** (guaranteed 15-minute RPO SLA for newly written objects), which is supported **only on Dual-region buckets** (never Multi-region or single-Region). Use a configurable dual-region (`--location=us --placement=us-central1,us-east1`) to pin data strictly to two specific regions.*
 **Answer: B — Create a configurable Dual-region bucket with `--location=us --placement=us-central1,us-east1 --rpo=ASYNC_TURBO`.**
+
+#### 12 - Workload Identity Federation for GKE
+An application running inside a GKE Standard cluster (`my-cluster`, project `my-proj`) needs to read objects from a Cloud Storage bucket using a dedicated Google Cloud service account (`app-gsa@my-proj.iam.gserviceaccount.com`) without mounting static JSON keys as Kubernetes Secrets. You have already enabled `--workload-pool=my-proj.svc.id.goog` on the cluster and `--workload-metadata=GKE_METADATA` on its node pool, and granted `app-gsa` `roles/storage.objectViewer` on the bucket. Which two remaining steps are required to bind Kubernetes ServiceAccount `app-ksa` in namespace `prod` to `app-gsa`? (Choose two)
+- A. Grant `roles/iam.workloadIdentityUser` on `app-gsa@my-proj.iam.gserviceaccount.com` to `serviceAccount:my-proj.svc.id.goog[prod/app-ksa]`.
+- B. Annotate the Kubernetes ServiceAccount `app-ksa` in namespace `prod` with `iam.gke.io/gcp-service-account=app-gsa@my-proj.iam.gserviceaccount.com`.
+- C. Grant `roles/iam.serviceAccountKeyAdmin` on `app-gsa` to the GKE node service account.
+- D. Add `--scopes=storage-ro` to the existing node pool using `gcloud container node-pools update`.
+- E. Create a Kubernetes `Secret` of type `Opaque` containing `app-gsa`'s email address and mount it at `/var/run/secrets/gcp`.
+
+*Wrong pick: A and C — Got A right, but picked C (`roles/iam.serviceAccountKeyAdmin` is for managing static JSON keys, which Workload Identity Federation eliminates, and shouldn't be granted to the shared GKE node SA). Remember the two-way handshake for GKE Workload Identity Federation: (1) GCP IAM side (A) grants `roles/iam.workloadIdentityUser` on the GSA to `serviceAccount:PROJECT_ID.svc.id.goog[NAMESPACE/KSA_NAME]`; (2) Kubernetes side (B) annotates the KSA with `iam.gke.io/gcp-service-account=<GSA_EMAIL>`.*
+**Answers: A and B.**
