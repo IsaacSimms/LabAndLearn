@@ -104,3 +104,13 @@ Your organization enforces an Organization Policy that forbids external IP addre
 
 *Hazy note: Got A and B after reviewing SSH basics — remember the two-layer pattern for secure SSH to private VMs without a bastion host: (1) **OS Login** (`enable-oslogin=TRUE` + `roles/compute.osLogin` or `roles/compute.osAdminLogin`) ties Linux SSH identities to the **IAM layer** so revoking IAM immediately revokes SSH; (2) **IAP TCP Forwarding** (`roles/iap.tunnelResourceAccessor` + firewall ingress TCP `22` from `35.235.240.0/20`) provides the IAM-authenticated tunnel into private VMs without public IPs or a bastion host. (`Cloud NAT` and `Private Google Access` / `199.36.153.8/30` are outbound-only, and Serial Console is emergency recovery.)*
 **Answers: A and B.**
+
+#### 11 - Cloud Storage Dual-Region & Turbo Replication - hazy
+Your compliance team requires an object storage bucket in the United States that keeps data strictly inside `us-central1` and `us-east1` and guarantees a 15-minute Recovery Point Objective (RPO) SLA for newly written objects across the two regions. How should you create the bucket?
+- A. Create a Multi-region bucket in `US` with `--rpo=ASYNC_TURBO`.
+- B. Create a configurable Dual-region bucket with `--location=us --placement=us-central1,us-east1 --rpo=ASYNC_TURBO`.
+- C. Create two Regional buckets (`us-central1` and `us-east1`) and run `gcloud storage rsync` every 15 minutes from Cloud Scheduler.
+- D. Create a Regional bucket in `us-central1` and enable Object Versioning and Soft Delete.
+
+*Hazy note: Got B after reviewing `--rpo=ASYNC_TURBO` — **RPO** (Recovery Point Objective) is the max data loss tolerated in time, and replication is the mechanism that achieves it. The `--rpo=ASYNC_TURBO` flag enables **Turbo Replication** (guaranteed 15-minute RPO SLA for newly written objects), which is supported **only on Dual-region buckets** (never Multi-region or single-Region). Use a configurable dual-region (`--location=us --placement=us-central1,us-east1`) to pin data strictly to two specific regions.*
+**Answer: B — Create a configurable Dual-region bucket with `--location=us --placement=us-central1,us-east1 --rpo=ASYNC_TURBO`.**
