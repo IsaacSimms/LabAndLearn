@@ -93,3 +93,14 @@ It's the end of the quarter and you are required to generate a report for data f
 
 *Wrong pick: Option 4 ("bytes returned") instead of Option 3 ("bytes read"). BigQuery on-demand pricing bills by bytes read/scanned—not bytes returned—and a dry run (`bq query --dry_run`) only estimates bytes read without executing the query, so it cannot determine bytes returned.*
 **Answer: Use Cloud Shell to execute a dry run query to determine the number of bytes read for the query. Utilize the Pricing Calculator to convert that bytes estimate to dollars.**
+
+#### 10 - Compute Engine SSH (OS Login & IAP) - hazy
+Your organization enforces an Organization Policy that forbids external IP addresses on Compute Engine VMs. Administrators must be able to SSH into Linux VMs in `us-central1` without standing up a bastion host, using IAM-managed Linux identities that automatically revoke SSH access when a user leaves the team. Which two configurations should you implement? (Choose two)
+- A. Enable OS Login (`enable-oslogin=TRUE`) and grant administrators `roles/compute.osLogin` or `roles/compute.osAdminLogin`.
+- B. Create a VPC firewall ingress rule allowing TCP port `22` from `35.235.240.0/20` and grant administrators `roles/iap.tunnelResourceAccessor`.
+- C. Store each administrator's SSH public key in project-wide metadata and connect via Cloud NAT.
+- D. Enable Private Google Access on the subnet and create a VPC firewall ingress rule allowing TCP port `22` from `199.36.153.8/30`.
+- E. Enable interactive serial console access (`serial-port-enable=TRUE`) on all production VMs as the primary SSH channel.
+
+*Hazy note: Got A and B after reviewing SSH basics — remember the two-layer pattern for secure SSH to private VMs without a bastion host: (1) **OS Login** (`enable-oslogin=TRUE` + `roles/compute.osLogin` or `roles/compute.osAdminLogin`) ties Linux SSH identities to the **IAM layer** so revoking IAM immediately revokes SSH; (2) **IAP TCP Forwarding** (`roles/iap.tunnelResourceAccessor` + firewall ingress TCP `22` from `35.235.240.0/20`) provides the IAM-authenticated tunnel into private VMs without public IPs or a bastion host. (`Cloud NAT` and `Private Google Access` / `199.36.153.8/30` are outbound-only, and Serial Console is emergency recovery.)*
+**Answers: A and B.**
