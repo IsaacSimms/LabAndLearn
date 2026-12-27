@@ -125,3 +125,13 @@ An application running inside a GKE Standard cluster (`my-cluster`, project `my-
 
 *Wrong pick: A and C — Got A right, but picked C (`roles/iam.serviceAccountKeyAdmin` is for managing static JSON keys, which Workload Identity Federation eliminates, and shouldn't be granted to the shared GKE node SA). Remember the two-way handshake for GKE Workload Identity Federation: (1) GCP IAM side (A) grants `roles/iam.workloadIdentityUser` on the GSA to `serviceAccount:PROJECT_ID.svc.id.goog[NAMESPACE/KSA_NAME]`; (2) Kubernetes side (B) annotates the KSA with `iam.gke.io/gcp-service-account=<GSA_EMAIL>`.*
 **Answers: A and B.**
+
+#### 13 - Cloud Billing Accounts Across Organizations (Single Invoice)
+Your company is in the process of merging with another company that also uses GCP as its cloud infrastructure. Both companies manage hundreds of GCP projects and have their own billing accounts. Your company's finance officer asked you to consolidate the costs for both GCP Organizations into a single invoice and submit it by tomorrow. What should you do?
+- Create a BigQuery dataset and configure both Organizations to export their billing data into the same dataset.
+- Configure a third GCP Organization linked to a new billing account. Migrate the projects of both Organizations into the newly created Organization by creating a support case to Google. Configure the projects to use the newly created billing account.
+- Attach your Organization's billing account to the projects of the other Organization.
+- Open a support case to Google to migrate the projects of the other company into your Organization. Link your billing account to your Organization.
+
+*Wrong pick: Option 1 (BigQuery billing export) — Exporting billing data to BigQuery only consolidates reporting/analytics data; each Cloud Billing account still generates its own separate invoice. Cloud Billing accounts are independent of Organizations, so attaching your billing account to the other Organization's projects immediately produces a single invoice without migrating hundreds of projects overnight. (Note: Options 2 and 4 are also dated—org-to-org project migration is now self-service via Resource Manager/Console/`gcloud`, no Google support case required.)*
+**Answer: Attach your Organization's billing account to the projects of the other Organization.**
