@@ -16,6 +16,10 @@ env.sh
 **/bin/
 *.test
 *.out
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+**/.pytest_cache/
 
 .DS_Store
 **/.DS_Store

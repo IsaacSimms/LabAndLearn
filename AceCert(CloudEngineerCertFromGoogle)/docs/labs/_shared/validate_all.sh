@@ -30,20 +30,22 @@ else
   exit 1
 fi
 
-echo "=== 1. Safety Check: Ensure zero .tfstate or residual Python files exist ==="
-STATE_FILES="$(find "${LABS_DIR}" -path "${LABS_DIR}/.bin" -prune -o -name "*.tfstate*" -print)"
+if [[ -x "${LABS_DIR}/.venv/bin/python" ]]; then
+  PY_BIN="${LABS_DIR}/.venv/bin/python"
+  PYTEST_BIN="${LABS_DIR}/.venv/bin/pytest"
+else
+  echo "ERROR: Python virtualenv not found at ${LABS_DIR}/.venv/bin/python" >&2
+  exit 1
+fi
+
+echo "=== 1. Safety Check: Ensure zero .tfstate files exist ==="
+STATE_FILES="$(find "${LABS_DIR}" -path "${LABS_DIR}/.bin" -prune -o -path "${LABS_DIR}/.venv" -prune -o -name "*.tfstate*" -print)"
 if [[ -n "${STATE_FILES}" ]]; then
   echo "ERROR: Unexpected Terraform state files found:" >&2
   echo "${STATE_FILES}" >&2
   exit 1
 fi
-PY_FILES="$(find "${LABS_DIR}" -path "${LABS_DIR}/.bin" -prune -o -path "*/.terraform" -prune -o -name "*.py" -print)"
-if [[ -n "${PY_FILES}" ]]; then
-  echo "ERROR: Unexpected .py files found in Go lab suite:" >&2
-  echo "${PY_FILES}" >&2
-  exit 1
-fi
-echo "OK: Zero .tfstate or .py files present."
+echo "OK: Zero .tfstate files present."
 
 echo ""
 echo "=== 2. Terraform Format Check (recursive) ==="
@@ -78,7 +80,7 @@ echo "OK: Validated ${TF_COUNT}/${EXPECTED_LABS} Terraform configurations."
 
 echo ""
 echo "=== 4. Go Format Check (gofmt) ==="
-UNFORMATTED="$(find "${LABS_DIR}" -path "${LABS_DIR}/.bin" -prune -o -path "*/.terraform" -prune -o -name "*.go" -print0 | xargs -0 "${GOFMT_BIN}" -l)"
+UNFORMATTED="$(find "${LABS_DIR}" -path "${LABS_DIR}/.bin" -prune -o -path "${LABS_DIR}/.venv" -prune -o -path "*/.terraform" -prune -o -name "*.go" -print0 | xargs -0 "${GOFMT_BIN}" -l)"
 if [[ -n "${UNFORMATTED}" ]]; then
   echo "ERROR: Unformatted Go files:" >&2
   echo "${UNFORMATTED}" >&2
@@ -87,7 +89,7 @@ fi
 echo "OK: All Go files properly formatted."
 
 echo ""
-echo "=== 5. Cross-Compilation Check for Private GCE Linux VM Binaries ==="
+echo "=== 5. Cross-Compilation Check for Go Private GCE Linux VM Binaries ==="
 TMP_BIN_DIR="$(mktemp -d)"
 trap 'rm -rf "${TMP_BIN_DIR}"' EXIT
 (
@@ -99,11 +101,9 @@ trap 'rm -rf "${TMP_BIN_DIR}"' EXIT
 echo "OK: Linux amd64 static VM binaries cross-compiled cleanly."
 
 echo ""
-echo "=== 6. Go Vet & Mocked Unit Test Suite (Main Module + Cloud Build Service Modules) ==="
+echo "=== 6. Go Vet & Mocked Unit Test Suite (Labs 02, 03, 05, 08 + Shared Go Packages) ==="
 MODULES=(
   "${LABS_DIR}"
-  "${LABS_DIR}/lab-04-cloud-run-eventarc-pubsub/app/ingest_api"
-  "${LABS_DIR}/lab-04-cloud-run-eventarc-pubsub/app/event_worker"
   "${LABS_DIR}/lab-05-gke-kubectl-workload-identity/app/gcs_reader"
   "${LABS_DIR}/lab-08-observability-logging-monitoring-peering/app/traced_api"
 )
@@ -118,4 +118,23 @@ for MOD_DIR in "${MODULES[@]}"; do
 done
 
 echo ""
-echo "=== ALL GO + TERRAFORM SUITE VALIDATIONS PASSED ==="
+echo "=== 7. Python Bytecode Compilation Check (py_compile) ==="
+PY_COUNT=0
+while IFS= read -r -d '' PY_FILE; do
+  "${PY_BIN}" -m py_compile "${PY_FILE}"
+  PY_COUNT=$((PY_COUNT + 1))
+done < <(
+  find "${LABS_DIR}" \
+    -path "${LABS_DIR}/.venv" -prune -o \
+    -path "${LABS_DIR}/.bin" -prune -o \
+    -path "*/.terraform" -prune -o \
+    -name "*.py" -print0
+)
+echo "OK: Compiled ${PY_COUNT} Python files cleanly."
+
+echo ""
+echo "=== 8. Python Mocked Unit Test Suite (Labs 01, 04, 06, 07 + Shared Python Helpers) ==="
+"${PYTEST_BIN}" -o cache_dir="${LABS_DIR}/.pytest_cache" -v "${LABS_DIR}/tests"
+
+echo ""
+echo "=== ALL HYBRID (GO + PYTHON) + TERRAFORM SUITE VALIDATIONS PASSED ==="

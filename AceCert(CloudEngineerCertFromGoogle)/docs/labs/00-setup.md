@@ -141,12 +141,12 @@ gcloud billing budgets create \
 
 ---
 
-## 5. Configure `env.sh` and Pre-Download Go Module Dependencies
+## 5. Configure `env.sh`, Go Modules, and Python `.venv`
 
-All 8 labs share **one** root Go module at [`docs/labs/go.mod`](./go.mod) (with standalone Cloud Build modules for the containerized services in Labs 04, 05, and 08) and one gitignored environment file at `docs/labs/_shared/env.sh`—no virtual environments required.
+The 4 Go labs (`02`, `03`, `05`, `08`) share [`docs/labs/go.mod`](./go.mod) (plus standalone Cloud Build modules for containerized services in Labs 05 and 08), and the 4 Python labs (`01`, `04`, `06`, `07`) share one repo-scoped virtualenv at `docs/labs/.venv`. Both share one gitignored environment file at `docs/labs/_shared/env.sh`.
 
 ```bash
-cd "$(git rev-parse --show-toplevel)/docs/labs"
+cd "$(git rev-parse --show-toplevel)/AceCert(CloudEngineerCertFromGoogle)/docs/labs"
 
 # 1. Create your local gitignored env.sh (auto-populates PROJECT_ID if already exported above)
 cp _shared/env.sh.example _shared/env.sh
@@ -155,13 +155,17 @@ if [[ -n "${PROJECT_ID:-}" ]]; then
 fi
 ```
 
-Verify `_shared/env.sh` contains your real sandbox `PROJECT_ID` (edit it if you skipped Section 2's `export PROJECT_ID`), then load it and cache Go module dependencies:
+Verify `_shared/env.sh` contains your real sandbox `PROJECT_ID` (edit it if you skipped Section 2's `export PROJECT_ID`), then load it, pre-download Go dependencies, and initialize `docs/labs/.venv`:
 
 ```bash
 source _shared/env.sh
 
 # 2. Pre-download Go SDK dependencies defined in docs/labs/go.mod
 go mod download
+
+# 3. Create the repo-scoped Python virtualenv for Labs 01, 04, 06, and 07
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
 ```
 
 > **Tip:** Sourcing `_shared/env.sh` exports `LABS_DIR`, `PROJECT_ID`/`REGION`/`ZONE`, **and** `TF_VAR_project_id`/`TF_VAR_region`/`TF_VAR_zone`, so `terraform plan`, `terraform apply`, `terraform destroy`, and `go run ./cmd/verify` work immediately in every lab directory without copying `terraform.tfvars` files around.

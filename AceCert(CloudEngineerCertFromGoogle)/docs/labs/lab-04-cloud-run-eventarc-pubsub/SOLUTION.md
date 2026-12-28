@@ -58,14 +58,14 @@ for i in {1..8}; do
   echo ""
 done
 
-# Optional instant rollback to 100% REV_V1 (keep or leave at 80/20 before running go run ./cmd/verify)
+# Optional instant rollback to 100% REV_V1 (keep or leave at 80/20 before running verify.py)
 gcloud run services update-traffic "${INGEST_SVC}" \
   --project="${PROJECT_ID}" \
   --region="${REGION}" \
   --to-revisions="${REV_V1}=100"
 
 # Run automated verification
-go run ./cmd/verify
+../.venv/bin/python verify.py
 ```
 
 ---

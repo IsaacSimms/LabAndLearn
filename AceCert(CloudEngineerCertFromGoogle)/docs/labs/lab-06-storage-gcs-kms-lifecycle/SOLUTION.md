@@ -19,8 +19,8 @@ gcloud iam service-accounts add-iam-policy-binding "${SIGNER_SA}" \
   --member="user:${USER_EMAIL}" \
   --role="roles/iam.serviceAccountTokenCreator"
 
-# Task C: Run the 5-step Go CMEK + V4 Signed URL + Version Restore + UBLA client
-go run ./app/cmd/gcs-ops \
+# Task C: Run the 5-step Python CMEK + V4 Signed URL + Version Restore + UBLA client
+../.venv/bin/python app/gcs_ops.py \
   --project "${PROJECT_ID}" \
   --bucket "${BUCKET_NAME}" \
   --signer-sa "${SIGNER_SA}"
@@ -34,7 +34,7 @@ go run ./app/cmd/gcs-ops \
 #   --default-encryption-key="${KMS_KEY_ID}"
 
 # Run automated verification
-go run ./cmd/verify
+../.venv/bin/python verify.py
 ```
 
 ---

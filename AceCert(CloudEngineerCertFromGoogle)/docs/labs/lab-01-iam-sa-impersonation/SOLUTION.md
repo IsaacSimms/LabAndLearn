@@ -58,14 +58,14 @@ gcloud storage buckets add-iam-policy-binding "gs://${BUCKET_NAME}" \
   --role="roles/storage.objectCreator"
 
 # Wait ~10s for IAM eventual consistency, then verify:
-go run ./app/cmd/iam-probe \
+../.venv/bin/python app/iam_probe.py \
   --project "${PROJECT_ID}" \
   --bucket "${BUCKET_NAME}" \
   --secret "${SECRET_ID}" \
   --reader-sa "${READER_SA}" \
   --writer-sa "${WRITER_SA}"
 
-go run ./cmd/verify
+../.venv/bin/python verify.py
 ```
 
 ---

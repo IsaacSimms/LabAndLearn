@@ -9,7 +9,7 @@
 
 ## Architecture & Scenario
 
-Your security team outlawed downloadable service account JSON keys across all workloads. An application benchmark tool ([`app/probe/probe.go`](./app/probe/probe.go)) runs locally using **Application Default Credentials (ADC)** and uses the **IAM Credentials API** (`iamcredentials.googleapis.com`) to mint short-lived (1-hour) OAuth 2.0 access tokens for two dedicated service accounts:
+Your security team outlawed downloadable service account JSON keys across all workloads. An application benchmark tool ([`app/iam_probe.py`](./app/iam_probe.py)) runs locally using **Application Default Credentials (ADC)** and uses the **IAM Credentials API** (`iamcredentials.googleapis.com`) to mint short-lived (1-hour) OAuth 2.0 access tokens for two dedicated service accounts:
 
 ```text
 +-----------------------------------+
@@ -86,12 +86,12 @@ cd ..
 
 ---
 
-## Step 2 — Observe the Failures with `iam-probe`
+## Step 2 — Observe the Failures with `app/iam_probe.py`
 
-Run the keyless Go probe right now before changing anything:
+Run the keyless Python probe right now before changing anything:
 
 ```bash
-go run ./app/cmd/iam-probe \
+../.venv/bin/python app/iam_probe.py \
   --project "${PROJECT_ID}" \
   --bucket "${BUCKET_NAME}" \
   --secret "${SECRET_ID}" \
@@ -99,7 +99,7 @@ go run ./app/cmd/iam-probe \
   --writer-sa "${WRITER_SA}"
 ```
 
-Observe how every probe fails initially with an `oauth2/google` token error (`Permission 'iam.serviceAccounts.getAccessToken' denied on resource`). Also inspect the custom role and bucket IAM policy to understand what Terraform deployed:
+Observe how every probe fails initially with a `RefreshError` (`Permission 'iam.serviceAccounts.getAccessToken' denied on resource`). Also inspect the custom role and bucket IAM policy to understand what Terraform deployed:
 
 ```bash
 gcloud iam roles describe "${CUSTOM_ROLE_ID}" --project="${PROJECT_ID}"
@@ -110,7 +110,7 @@ gcloud storage buckets get-iam-policy "gs://${BUCKET_NAME}"
 
 ## Step 3 — Break/Fix & Operational Tasks
 
-Resolve all three IAM defects using **`gcloud`** (do **not** create or download any static service account JSON keys—`cmd/verify` explicitly checks that zero user-managed keys exist!).
+Resolve all three IAM defects using **`gcloud`** (do **not** create or download any static service account JSON keys—`verify.py` explicitly checks that zero user-managed keys exist!).
 
 ### Task A: Enable Keyless Service Account Impersonation
 Grant your active user (`user:${USER_EMAIL}`) the exact predefined IAM role **directly on both `reader-sa` and `writer-sa`** required to mint short-lived OAuth 2.0 access tokens.
@@ -128,8 +128,8 @@ Grant `reader-sa` the predefined least-privilege role required to access secret 
 1. Remove the overly broad `roles/storage.admin` binding for `writer-sa` from `gs://${BUCKET_NAME}`.
 2. Grant `writer-sa` the least-privilege predefined role for creating new objects on `gs://${BUCKET_NAME}`.
 
-### Task D: Re-run `iam-probe` Until All 5 Probes Pass
-Re-run `go run ./app/cmd/iam-probe` from Step 2. All 5 scenarios must report `[PASS]`, proving:
+### Task D: Re-run `iam_probe.py` Until All 5 Probes Pass
+Re-run `app/iam_probe.py` from Step 2. All 5 scenarios must report `[PASS]`, proving:
 - `reader-sa` reads `public-reports/q4-summary.txt` (`200`)
 - `reader-sa` is blocked by the IAM Condition on `confidential/payroll.txt` (`403`)
 - `reader-sa` reads the Secret Manager payload (`200`)
@@ -155,21 +155,21 @@ Check `gcloud secrets add-iam-policy-binding --help`. You want the predefined ro
 <details>
 <summary>Hint 3 — Task C: Modifying bucket-level IAM bindings</summary>
 
-Use `gcloud storage buckets remove-iam-policy-binding` to strip `roles/storage.admin` from `serviceAccount:${WRITER_SA}`, and `gcloud storage buckets add-iam-policy-binding` to attach the role that permits creating objects (`storage.objects.create`) without `get`/`delete`/`getIamPolicy`. Note: IAM policy propagation can take 5–15 seconds before `iam-probe` reflects the removal.
+Use `gcloud storage buckets remove-iam-policy-binding` to strip `roles/storage.admin` from `serviceAccount:${WRITER_SA}`, and `gcloud storage buckets add-iam-policy-binding` to attach the role that permits creating objects (`storage.objects.create`) without `get`/`delete`/`getIamPolicy`. Note: IAM policy propagation can take 5–15 seconds before `iam_probe.py` reflects the removal.
 </details>
 
 ---
 
 ## Step 4 — Automated Verification & Evidence Receipt
 
-Run `go run ./cmd/verify` to audit your live GCP IAM policies, confirm zero static keys were created, execute all 5 live impersonation probes, and write a timestamped completion receipt to [`evidence/receipt.md`](./evidence/):
+Run `verify.py` to audit your live GCP IAM policies, confirm zero static keys were created, execute all 5 live impersonation probes, and write a timestamped completion receipt to [`evidence/receipt.md`](./evidence/):
 
 ```bash
-go run ./cmd/verify
+../.venv/bin/python verify.py
 ```
 
 ### Optional Console Screenshot Checklist
-Before tearing down, capture 1–2 high-signal screenshots into `evidence/` (re-run `go run ./cmd/verify` afterwards if you want checkmarks `[x]` recorded in `receipt.md`):
+Before tearing down, capture 1–2 high-signal screenshots into `evidence/` (re-run `verify.py` afterwards if you want checkmarks `[x]` recorded in `receipt.md`):
 1. `evidence/01-sa-permissions-tab.png` — **IAM & Admin → Service Accounts → `ace-lab-01-reader-*` → Permissions** showing your user granted the short-lived token-minting role directly *on* the service account (and zero keys under the *Keys* tab).
 2. `evidence/02-bucket-conditional-iam.png` — **Cloud Storage → Buckets → `ace-lab-01-iam-*` → Permissions** showing the IAM Condition badge on `reader-sa` and the downgraded least-privilege object-upload role on `writer-sa`.
 
@@ -185,10 +185,10 @@ terraform destroy
 cd ..
 
 # Confirm all Lab 01 resources are gone and append teardown proof to evidence/receipt.md
-go run ./cmd/verify --destroy-check
+../.venv/bin/python verify.py --destroy-check
 
 # Run full project-wide orphan resource audit
-go run ../cmd/audit-orphans
+../.venv/bin/python ../_shared/audit_orphans.py
 ```
 
 After completing the lab (or if you get stuck), review **[`SOLUTION.md`](./SOLUTION.md)** for exact commands, root-cause explanations, and critical **ACE Exam Callouts** on Organization Policies and Cloud Billing IAM roles.

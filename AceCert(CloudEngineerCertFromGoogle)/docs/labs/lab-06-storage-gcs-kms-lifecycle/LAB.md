@@ -36,7 +36,7 @@ Your compliance team requires an encrypted audit-vault bucket in the United Stat
            | (`roles/iam.serviceAccountTokenCreator`)  | (Time-boxed V4 Signed URL)
            +--------------------+----------------------+
                                 |
-                   `go run ./app/cmd/gcs-ops` & `gcloud storage`
+                   `app/gcs_ops.py` & `gcloud storage`
 ```
 
 ---
@@ -83,10 +83,10 @@ cd ..
 2. Run `gcloud kms keys get-iam-policy "${KMS_KEY_ID}"` and confirm the project's Cloud Storage Service Agent (`${GCS_AGENT}`) holds `roles/cloudkms.cryptoKeyEncrypterDecrypter`.
 
 ### Task B: Authorize Keyless V4 URL Signing on `signer-sa`
-Grant your user account (`user:${USER_EMAIL}`) the predefined IAM role **on** `${SIGNER_SA}` that allows calling `iam.serviceAccounts.signBlob` and minting short-lived tokens—so both `gcloud storage sign-url --impersonate-service-account` and [`app/gcsops/ops.go`](./app/gcsops/ops.go) can sign V4 URLs without downloading a private key file!
+Grant your user account (`user:${USER_EMAIL}`) the predefined IAM role **on** `${SIGNER_SA}` that allows calling `iam.serviceAccounts.signBlob` and minting short-lived tokens—so both `gcloud storage sign-url --impersonate-service-account` and [`app/gcs_ops.py`](./app/gcs_ops.py) can sign V4 URLs without downloading a private key file!
 
-### Task C: Run the End-to-End Go Storage Client (`gcs-ops`)
-Execute `go run ./app/cmd/gcs-ops` to:
+### Task C: Run the End-to-End Python Storage Client (`app/gcs_ops.py`)
+Execute `app/gcs_ops.py` to:
 1. Validate CMEK, Dual-Region placement, `ASYNC_TURBO`, UBLA, Versioning, and Lifecycle metadata.
 2. Upload `reports/audit-trail.txt` **v1** and overwrite it with **v2**, verifying CMEK encryption and noncurrent generation tracking.
 3. Mint a **keyless V4 Signed URL** via `${SIGNER_SA}` and perform an unauthenticated HTTP `GET` to prove external read access succeeds despite `public_access_prevention = "enforced"`.
@@ -94,7 +94,7 @@ Execute `go run ./app/cmd/gcs-ops` to:
 5. Attempt a legacy object-level ACL mutation and prove **UBLA** rejects it.
 
 ```bash
-go run ./app/cmd/gcs-ops \
+../.venv/bin/python app/gcs_ops.py \
   --project "${PROJECT_ID}" \
   --bucket "${BUCKET_NAME}" \
   --signer-sa "${SIGNER_SA}"
@@ -133,7 +133,7 @@ Recall from Lab 01 Task A which predefined IAM role granted *on* a service accou
 ## Step 3 — Automated Verification & Evidence Receipt
 
 ```bash
-go run ./cmd/verify
+../.venv/bin/python verify.py
 ```
 
 ### Optional Console Screenshot Checklist
@@ -151,8 +151,8 @@ cd terraform
 terraform destroy
 cd ..
 
-go run ./cmd/verify --destroy-check
-go run ../cmd/audit-orphans
+../.venv/bin/python verify.py --destroy-check
+../.venv/bin/python ../_shared/audit_orphans.py
 ```
 
 Review **[`SOLUTION.md`](./SOLUTION.md)** for exact commands and **ACE Exam Takeaways** covering Storage Classes, Autoclass vs. Lifecycle, Bucket Lock, and File/HPC Storage (`Filestore` vs. `NetApp Volumes` vs. `Managed Lustre`).

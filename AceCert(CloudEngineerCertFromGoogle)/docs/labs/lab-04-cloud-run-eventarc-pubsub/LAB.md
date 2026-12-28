@@ -77,9 +77,9 @@ cd ..
 
 ---
 
-## Step 2 — Build & Deploy Both Go Containers Remotely via Cloud Build
+## Step 2 — Build & Deploy Both Python Containers Remotely via Cloud Build
 
-Terraform bootstrapped both Cloud Run services using `cloudrun/container/hello` so the Pub/Sub push subscription and Eventarc trigger could wire cleanly. Now build [`app/ingest_api`](./app/ingest_api/main.go) and [`app/event_worker`](./app/event_worker/main.go) remotely via **Cloud Build** (multi-stage Go builds into `gcr.io/distroless/static-debian12:nonroot`, zero local Docker!) and deploy them:
+Terraform bootstrapped both Cloud Run services using `cloudrun/container/hello` so the Pub/Sub push subscription and Eventarc trigger could wire cleanly. Now build [`app/ingest_api`](./app/ingest_api/main.py) and [`app/event_worker`](./app/event_worker/main.py) remotely via **Cloud Build** (zero local Docker!) and deploy them:
 
 ```bash
 # 1. Build both container images in GCP Cloud Build -> Artifact Registry
@@ -143,7 +143,7 @@ gcloud run deploy "${WORKER_SVC}" \
 2. List revisions of `${INGEST_SVC}` (`gcloud run revisions list`).
    > **Watch Out for 3 Revisions:** You will see **3** revisions (sorted newest-first by default): the **newest** revision is your `canary-v2` (`REV_V2`), the **middle** revision is `stable-v1` from Step 2 (`REV_V1`), and the **oldest** revision is Terraform's initial `hello` bootstrap container—do not route traffic back to the oldest `hello` placeholder!
 3. Split live traffic **`80%` to `${REV_V1}` and `20%` to `${REV_V2}`** (`gcloud run services update-traffic`), then hit `${INGEST_URL}/healthz` 8–10 times with an identity token to observe ~80/20 responses!
-4. Practice an instant **rollback** pinning `100%` of traffic back to `${REV_V1}` (`--to-revisions=${REV_V1}=100`). *(Note: `cmd/verify` passes whether you leave the service at the `80/20` canary split or pinned at `100%` on `${REV_V1}` with the `canary` tag present!)*
+4. Practice an instant **rollback** pinning `100%` of traffic back to `${REV_V1}` (`--to-revisions=${REV_V1}=100`). *(Note: `verify.py` passes whether you leave the service at the `80/20` canary split or pinned at `100%` on `${REV_V1}` with the `canary` tag present!)*
 
 ---
 
@@ -172,7 +172,7 @@ Check `gcloud run services update-traffic --help` for `--to-revisions`. Watch ou
 ## Step 4 — Automated Verification & Evidence Receipt
 
 ```bash
-go run ./cmd/verify
+../.venv/bin/python verify.py
 ```
 
 ### Optional Console Screenshot Checklist
@@ -188,8 +188,8 @@ cd terraform
 terraform destroy
 cd ..
 
-go run ./cmd/verify --destroy-check
-go run ../cmd/audit-orphans
+../.venv/bin/python verify.py --destroy-check
+../.venv/bin/python ../_shared/audit_orphans.py
 ```
 
 Review **[`SOLUTION.md`](./SOLUTION.md)** for exact commands and **ACE Exam Takeaways** on Cloud Run functions (2nd gen convergence), Concurrency vs. Memory scaling, and Pub/Sub Pull vs. Push vs. Export subscriptions.

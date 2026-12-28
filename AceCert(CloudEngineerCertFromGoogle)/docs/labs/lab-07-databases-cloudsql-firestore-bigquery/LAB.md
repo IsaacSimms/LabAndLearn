@@ -17,7 +17,7 @@ You are operating a three-tier polyglot data platform in Google Cloud:
 3. **Serverless OLAP Warehouse — BigQuery (`ace_lab_07_*`):** Ingests 60 days of NDJSON order events via **free batch load from GCS** into both an **unpartitioned** table (`orders_unpartitioned`) and a **DAY-partitioned + clustered** table (`orders_partitioned`) so you can measure exact bytes read and on-demand dollar costs using **`bq query --dry_run`**.
 
 ```text
-                       `app/cmd/data-ops` (Go Client)
+                       `app/data_ops.py` (Python Client)
               +------------------------+------------------------+
               |                        |                        |
    Cloud SQL Auth Proxy         Firestore SDK            GCS + BigQuery SDK
@@ -80,7 +80,7 @@ cd ..
 
 ## Step 2 — Multi-Store Operational & Cost Drills
 
-### Task A: Seed & Query All Three Data Stores via `data-ops`
+### Task A: Seed & Query All Three Data Stores via `app/data_ops.py`
 1. Start the **Cloud SQL Auth Proxy** in the background binding `127.0.0.1:5432` to `${SQL_CONN}`, and verify it stays alive:
    ```bash
    cloud-sql-proxy "${SQL_CONN}" --port=5432 >/tmp/ace-sql-proxy.log 2>&1 &
@@ -88,10 +88,10 @@ cd ..
    sleep 3
    kill -0 "${SQL_PROXY_PID}" || { cat /tmp/ace-sql-proxy.log; false; }
    ```
-   *(Note: If you choose not to install `cloud-sql-proxy`, pass `--skip-sql` to `go run ./app/cmd/data-ops` and connect interactively via `gcloud sql connect "${SQL_INST}" --user="${SQL_USER}" --database="${SQL_DB}"` instead!)*
-2. Run [`app/dataops/ops.go`](./app/dataops/ops.go) (`go run ./app/cmd/data-ops`) to seed Cloud SQL, seed the named Firestore Native database, batch-load 1,500 NDJSON events from GCS into BigQuery, and run programmatic BigQuery dry-run cost comparisons:
+   *(Note: If you choose not to install `cloud-sql-proxy`, pass `--skip-sql` to `data_ops.py` and connect interactively via `gcloud sql connect "${SQL_INST}" --user="${SQL_USER}" --database="${SQL_DB}"` instead!)*
+2. Run [`app/data_ops.py`](./app/data_ops.py) to seed Cloud SQL, seed the named Firestore Native database, batch-load 1,500 NDJSON events from GCS into BigQuery, and run programmatic BigQuery dry-run cost comparisons:
    ```bash
-   go run ./app/cmd/data-ops \
+   ../.venv/bin/python app/data_ops.py \
      --project "${PROJECT_ID}" \
      --sql-db "${SQL_DB}" \
      --sql-user "${SQL_USER}" \
@@ -138,7 +138,7 @@ Pass `--dry_run --use_legacy_sql=false` to `bq query`. Remember the classic ACE 
 ## Step 3 — Automated Verification & Evidence Receipt
 
 ```bash
-go run ./cmd/verify
+../.venv/bin/python verify.py
 ```
 
 ### Optional Console Screenshot Checklist
@@ -154,8 +154,8 @@ cd terraform
 terraform destroy
 cd ..
 
-go run ./cmd/verify --destroy-check
-go run ../cmd/audit-orphans
+../.venv/bin/python verify.py --destroy-check
+../.venv/bin/python ../_shared/audit_orphans.py
 ```
 
 Review **[`SOLUTION.md`](./SOLUTION.md)** for exact commands and **ACE Exam Takeaways** covering the full GCP Database Selection Matrix (`Cloud SQL` vs. `AlloyDB` vs. `Spanner` vs. `Firestore` vs. `Bigtable` vs. `BigQuery` vs. `Memorystore Valkey`), `Pub/Sub` vs. `Managed Service for Apache Kafka`, Dataflow `drain` vs. `cancel`, and **Database Center**.

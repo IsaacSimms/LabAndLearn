@@ -15,7 +15,7 @@ SQL_PROXY_PID=$!
 sleep 3
 kill -0 "${SQL_PROXY_PID}" || { cat /tmp/ace-sql-proxy.log; false; }
 
-go run ./app/cmd/data-ops \
+../.venv/bin/python app/data_ops.py \
   --project "${PROJECT_ID}" \
   --sql-db "${SQL_DB}" \
   --sql-user "${SQL_USER}" \
@@ -60,7 +60,7 @@ bq query --use_legacy_sql=false --maximum_bytes_billed=10485760 --project_id="${
 bq ls -j -n 10 --project_id="${PROJECT_ID}"
 
 # Run automated verification
-go run ./cmd/verify
+../.venv/bin/python verify.py
 ```
 
 ---

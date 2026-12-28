@@ -1,14 +1,12 @@
-FROM golang:1.26-alpine AS builder
-ENV GOTOOLCHAIN=auto
+FROM python:3.12-slim
 
-WORKDIR /src
-COPY go.mod go.sum ./
-RUN go mod download
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PORT=8080
 
-COPY . .
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /out/ingest-api .
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-FROM gcr.io/distroless/static-debian12:nonroot
-ENV PORT=8080
-COPY --from=builder /out/ingest-api /ingest-api
-ENTRYPOINT ["/ingest-api"]
+COPY main.py .
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "1", "--threads", "8", "--timeout", "0", "main:app"]

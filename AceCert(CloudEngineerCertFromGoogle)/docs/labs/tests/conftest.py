@@ -1,4 +1,4 @@
-"""Pytest configuration ensuring `docs/labs-python/` is importable for all lab tests."""
+"""Pytest configuration ensuring `docs/labs/` is importable for all Python lab tests."""
 
 from __future__ import annotations
 

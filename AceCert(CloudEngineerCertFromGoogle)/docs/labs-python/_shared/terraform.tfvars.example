@@ -1,7 +1,0 @@
-# Optional per-lab variable file if you prefer `terraform.tfvars` over `source _shared/env.sh`:
-#   cp ../../_shared/terraform.tfvars.example terraform.tfvars
-
-project_id       = "your-ace-sandbox-project-id"
-region           = "us-central1"
-zone             = "us-central1-a"
-secondary_region = "us-east1"
