@@ -178,3 +178,13 @@ Which pair of services should you select?
 
 *Wrong pick: A — Know the GCP file storage trigger words: **Filestore** is **NFS-only** (no SMB 3.0); **Google Cloud NetApp Volumes** provides **SMB 3.0 + NFS** with instant snapshots and cross-region replication (#1); **Google Cloud Managed Lustre** is a managed **POSIX parallel file system** delivering multi-TB/s throughput for GPU/TPU AI training & HPC (#2); **Cloud Storage FUSE** mounts GCS buckets as a folder but is not fully POSIX-compliant or a parallel HPC file system.*
 **Answer: B — Google Cloud NetApp Volumes for #1; Google Cloud Managed Lustre for #2.**
+
+#### 18 - IaC & Kubernetes Tool Selection (Config Connector / Config Controller) - hazy
+A platform engineering team is already standardized on Kubernetes and GitOps (Argo CD / Config Sync) on GKE. They want developers to declare both Kubernetes Deployments and their backing GCP resources (Cloud SQL instances, Pub/Sub topics, IAM bindings) as Kubernetes YAML manifests with continuous drift reconciliation. Which tool best fits this requirement?
+- A. Helm
+- B. Cloud Foundation Fabric FAST
+- C. Config Connector (or Config Controller)
+- D. Cloud Deployment Manager
+
+*Wrong/hazy pick: D — Know how GCP's IaC/packaging tools divide up: **Config Connector** (or **Config Controller**, which bundles Config Connector + Config Sync + Policy Controller) is the Kubernetes add-on that exposes GCP resources as **Kubernetes CRDs** with continuous drift reconciliation; **Helm** is a Kubernetes app package manager (charts for K8s apps only, not GCP infra); **Cloud Foundation Fabric FAST** is a multi-stage **Terraform** enterprise landing-zone toolkit; **Cloud Deployment Manager** is legacy/deprecated (superseded by Terraform/Infrastructure Manager and Config Connector).*
+**Answer: C — Config Connector (or Config Controller).**
