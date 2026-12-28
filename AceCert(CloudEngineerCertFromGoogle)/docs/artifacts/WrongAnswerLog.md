@@ -145,3 +145,13 @@ A production subnet `prod-us-central` (`10.20.0.0/24`) in a custom-mode VPC is r
 
 *Wrong pick: B — Smaller CIDR prefix length = BIGGER subnet (free host bits = `32 - N`, total IPs = `2^(32 - N)`). Going `/24` (256 IPs) → `/22` (1,024 IPs) quadruples IP space in place with zero downtime; `/26` (64 IPs) tries to shrink the subnet, which GCP does not support. Also remember: when GKE **Master Authorized Networks** (the CIDR IP allowlist protecting the GKE control plane API) is enabled, you must add the expanded `/22` CIDR to the allowlist. (Bonus: VPC conversion is one-way Auto → Custom only.)*
 **Answer: A — Expand in place with `--prefix-length=22` and add the expanded CIDR to GKE Master Authorized Networks.**
+
+#### 15 - Custom IAM Roles (Org/Project Only & `--stage=DISABLED`)
+You need to create a custom IAM role that will be assigned to teams working across three different projects located inside the `Finance` folder. You also want to temporarily suspend all bindings of this custom role during an audit without deleting it. Which approach aligns with GCP IAM rules?
+- A. Create the custom role directly at the `Finance` folder level and delete it during the audit, then undelete it within 30 days.
+- B. Create the custom role at the **Organization** level (since custom roles cannot be defined at the Folder level), and set `--stage=DISABLED` during the audit to inactivate all bindings without deleting the role.
+- C. Create the custom role at the `Finance` folder level and set `--stage=DEPRECATED` to immediately block all bindings during the audit.
+- D. Create a custom role in one project and share it with the other two projects via a folder IAM allow policy.
+
+*Wrong pick: C — Two GCP Custom IAM Role rules: (1) Custom roles can **only** be created at the **Organization** or **Project** level—never at the **Folder** level (and project-level custom roles cannot be shared across other projects). (2) `--stage=DISABLED` actively suspends all bindings without deleting the role, whereas `--stage=DEPRECATED` is informational only and does not block permissions. (Bonus: deleted custom roles only have a **7-day** undelete window, not 30 days.)*
+**Answer: B — Create the custom role at the Organization level and set `--stage=DISABLED` during the audit.**
