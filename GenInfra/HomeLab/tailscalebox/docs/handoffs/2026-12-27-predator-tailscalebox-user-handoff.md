@@ -51,14 +51,21 @@ exit        # or Ctrl+D
 
 #### Running Long / Unattended Jobs (`tmux` on `predator`)
 
-Closing SSH stops foreground commands. Wrap long jobs in `tmux`:
+Without `tmux`, foreground commands belong to your SSH session and die (`SIGHUP`) when you close the terminal or shut down your Mac. `tmux` runs a persistent server on `predator` so your SSH window is just a detachable viewer:
 
 ```bash
-tmux new -s work          # create session named "work"
-# start your script/model run, then detach: Ctrl+B, then D
-tmux ls                   # list running sessions
-tmux attach -t work       # reconnect later
+# Start a named persistent session (prefix with TERM=xterm-256color when connecting from Ghostty)
+TERM=xterm-256color tmux new -s work
+
+# Start your script/model run, then detach cleanly: Ctrl+B, then D
+# (Closing SSH or shutting down your Mac also detaches without stopping the job)
+
+TERM=xterm-256color tmux ls              # list active sessions
+TERM=xterm-256color tmux attach -t work  # reattach to live output later
+tmux kill-session -t work                # stop a session when finished
 ```
+
+*(Permanent Ghostty fix so you don't need `TERM=xterm-256color`: install `sudo pacman -S --needed ghostty-terminfo` on `predator`, or add `SetEnv TERM=xterm-256color` under `Host predator` in Mac `~/.ssh/config`.)*
 
 #### Running Models, GPU Checks, and Docker (on `predator`)
 
@@ -110,6 +117,7 @@ sudo reboot       # reboot (requires typing LUKS passphrase on laptop keyboard)
 
 ### 8. Must-Knows for the New Thread
 
+- **Ghostty + `tmux` terminfo:** Connecting from Ghostty sets `TERM=xterm-ghostty`, which `tmux` rejects until either `ghostty-terminfo` is installed on `predator` or `SetEnv TERM=xterm-256color` is added under `Host predator` in Mac `~/.ssh/config`.
 - **User preference:** Non-Chinese open-weight models only (Google `gemma4`, Microsoft `phi4`, OpenAI `gpt-oss`, Mistral `ministral-3`, Meta `llama`).
 - **4GB VRAM + 16GB RAM budget:** `gemma4:12b` splits across GPU + RAM; avoid running heavy games simultaneously with Ollama/Docker GPU jobs, and quit Steam/launchers after gaming.
 - **Updates:** Avoid `sudo pacman -Syu` right before tight deadlines since Arch kernel + NVIDIA updates occasionally require a reboot (and physical LUKS unlock).
