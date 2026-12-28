@@ -135,3 +135,13 @@ Your company is in the process of merging with another company that also uses GC
 
 *Wrong pick: Option 1 (BigQuery billing export) — Exporting billing data to BigQuery only consolidates reporting/analytics data; each Cloud Billing account still generates its own separate invoice. Cloud Billing accounts are independent of Organizations, so attaching your billing account to the other Organization's projects immediately produces a single invoice without migrating hundreds of projects overnight. (Note: Options 2 and 4 are also dated—org-to-org project migration is now self-service via Resource Manager/Console/`gcloud`, no Google support case required.)*
 **Answer: Attach your Organization's billing account to the projects of the other Organization.**
+
+#### 14 - Subnet Expansion (CIDR Prefix Length) & GKE Master Authorized Networks
+A production subnet `prod-us-central` (`10.20.0.0/24`) in a custom-mode VPC is running out of IPv4 addresses. It hosts VMs and a GKE cluster with Master Authorized Networks enabled. You need to quadruple the available IPv4 space with zero downtime. What should you do?
+- A. Run `gcloud compute networks subnets expand-ip-range prod-us-central --region=us-central1 --prefix-length=22` and add the expanded CIDR to the GKE cluster's master authorized networks.
+- B. Run `gcloud compute networks subnets expand-ip-range prod-us-central --region=us-central1 --prefix-length=26`.
+- C. Create a new `/22` subnet, migrate all VMs and GKE nodes to it, and delete `prod-us-central`, because GCP subnets cannot be resized in place.
+- D. Convert the custom-mode VPC back to auto mode so GCP automatically assigns a larger `/20` range.
+
+*Wrong pick: B — Smaller CIDR prefix length = BIGGER subnet (free host bits = `32 - N`, total IPs = `2^(32 - N)`). Going `/24` (256 IPs) → `/22` (1,024 IPs) quadruples IP space in place with zero downtime; `/26` (64 IPs) tries to shrink the subnet, which GCP does not support. Also remember: when GKE **Master Authorized Networks** (the CIDR IP allowlist protecting the GKE control plane API) is enabled, you must add the expanded `/22` CIDR to the allowlist. (Bonus: VPC conversion is one-way Auto → Custom only.)*
+**Answer: A — Expand in place with `--prefix-length=22` and add the expanded CIDR to GKE Master Authorized Networks.**
