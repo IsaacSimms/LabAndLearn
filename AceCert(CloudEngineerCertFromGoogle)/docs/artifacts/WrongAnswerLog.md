@@ -155,3 +155,26 @@ You need to create a custom IAM role that will be assigned to teams working acro
 
 *Wrong pick: C — Two GCP Custom IAM Role rules: (1) Custom roles can **only** be created at the **Organization** or **Project** level—never at the **Folder** level (and project-level custom roles cannot be shared across other projects). (2) `--stage=DISABLED` actively suspends all bindings without deleting the role, whereas `--stage=DEPRECATED` is informational only and does not block permissions. (Bonus: deleted custom roles only have a **7-day** undelete window, not 30 days.)*
 **Answer: B — Create the custom role at the Organization level and set `--stage=DISABLED` during the audit.**
+
+#### 16 - Cloud Storage Autoclass, Lifecycle Rules & Soft Delete
+A team enabled **Autoclass** (terminal class `ARCHIVE`) on a Cloud Storage bucket to automate tiering for unpredictable access patterns. Now they want to add an Object Lifecycle Management rule that transitions objects older than 15 days to Nearline and deletes objects older than 7 years. They also complain that a high-churn staging bucket has unexpected storage bills even though nightly scripts delete all files immediately after processing. Which statement accurately addresses both issues?
+- A. Autoclass blocks Lifecycle `SetStorageClass` / `matchesStorageClass` rules (only `Delete` rules are allowed); on the staging bucket, **Soft Delete** is enabled by default for 7 days and bills for deleted objects, so disable Soft Delete (`--clear-soft-delete`) on the staging bucket.
+- B. Autoclass allows `SetStorageClass` rules to run alongside it; on the staging bucket, Archive retrieval fees are causing the charges.
+- C. Autoclass waives storage charges on objects under 128 KiB; on the staging bucket, disable Uniform Bucket-Level Access to stop delete charges.
+- D. Autoclass cannot be combined with any Lifecycle rules including `Delete`; on the staging bucket, enable Bucket Lock to purge deleted objects faster.
+
+*Wrong pick: D — Both halves of D are backwards: (1) **Autoclass** automatically tiers unaccessed objects (30d → Nearline, 90d → Coldline, 365d → Archive) and waives retrieval/early-deletion fees; it blocks Lifecycle `SetStorageClass` / `matchesStorageClass` rules, **but `Delete` lifecycle rules ARE allowed**. (2) **Soft Delete** is enabled by default (7 days) on new buckets and continues billing storage for deleted objects—disable it (`--clear-soft-delete`) on high-churn staging buckets. **Bucket Lock** prevents deletion rather than purging faster.*
+**Answer: A — Autoclass allows `Delete` lifecycle rules only (blocks `SetStorageClass`), and Soft Delete (7d default) causes storage charges on deleted staging objects until disabled with `--clear-soft-delete`.**
+
+#### 17 - File & HPC Storage Selection (NetApp Volumes vs. Managed Lustre vs. Filestore)
+A media and AI engineering team needs two distinct shared file storage solutions on GCP:
+1. A shared **SMB 3.0** file share with instant space-efficient snapshots and cross-region replication for Windows application servers.
+2. A **POSIX-compliant parallel file system** delivering multi-TB/s throughput directly to a large GPU training cluster without starving accelerators.
+Which pair of services should you select?
+- A. Filestore Enterprise for #1; Cloud Storage FUSE for #2
+- B. Google Cloud NetApp Volumes for #1; Google Cloud Managed Lustre for #2
+- C. Cloud Storage FUSE for #1; Filestore Regional for #2
+- D. Google Cloud Managed Lustre for #1; Google Cloud NetApp Volumes for #2
+
+*Wrong pick: A — Know the GCP file storage trigger words: **Filestore** is **NFS-only** (no SMB 3.0); **Google Cloud NetApp Volumes** provides **SMB 3.0 + NFS** with instant snapshots and cross-region replication (#1); **Google Cloud Managed Lustre** is a managed **POSIX parallel file system** delivering multi-TB/s throughput for GPU/TPU AI training & HPC (#2); **Cloud Storage FUSE** mounts GCS buckets as a folder but is not fully POSIX-compliant or a parallel HPC file system.*
+**Answer: B — Google Cloud NetApp Volumes for #1; Google Cloud Managed Lustre for #2.**
