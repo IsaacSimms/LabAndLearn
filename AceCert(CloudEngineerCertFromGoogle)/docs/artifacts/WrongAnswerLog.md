@@ -201,3 +201,16 @@ Which Load Balancers and Network Service Tiers should you select?
 
 *Wrong pick: D — Both halves of D miss the exposure/scope requirements: (1) Workload #1 is **external-facing**, so an **Internal** Passthrough Network LB (private RFC 1918 VPC IP only) won't serve internet players—you need a **Regional External Passthrough Network LB** (handles raw **UDP** via Direct Server Return so VMs see the exact original client IP; always regional). (2) Workload #2 needs a **global** multi-region HTTPS storefront behind a **single anycast IP** with Cloud CDN and Cloud Armor—requiring a **Global External Application LB** on **Premium Tier** (Standard Tier only supports regional external LBs; Application LBs are HTTP(S) only; Proxy Network LBs are TCP/SSL only, no UDP).*
 **Answer: A — Regional External Passthrough Network LB (Standard or Premium tier) for #1; Global External Application LB (Premium Tier required) for #2.**
+
+#### 20 - Ops Agent, Metrics Scope & Log-Based Counter Metrics - hazy
+Your ops team manages 40 Linux Compute Engine VMs across three projects. They notice two gaps:
+1. Cloud Monitoring shows VM CPU utilization, but **guest OS memory usage and disk space** metrics are missing.
+2. They want an alert to fire if a specific application error string occurs **more than 15 times in 5 minutes** across all three projects.
+What should you configure?
+- A. Install the legacy `stackdriver-agent` on all VMs for #1, and create a **log-based alerting policy** in each project for #2.
+- B. Install the **Ops Agent** on all VMs for #1; create a **log-based counter metric** plus a **metric-based alerting policy** inside a central **Metrics Scope** covering all three projects for #2.
+- C. Enable VPC Flow Logs on the subnet for #1; create a single **log-based alerting policy** on the central Metrics Scope for #2.
+- D. Enable Cloud Profiler on the VMs for #1; query `_Required` logs every 5 minutes via Cloud Scheduler for #2.
+
+*Hazy note: Picked B after checking what **Ops Agent** does — out of the box, Cloud Monitoring only captures hypervisor-level VM metrics (CPU, disk I/O, network), so collecting **guest OS memory usage, disk space, and VM log files** requires installing the **Ops Agent** (unified metrics + logs agent replacing deprecated `stackdriver-agent` and `google-fluentd`; VM SA needs `roles/monitoring.metricWriter` + `roles/logging.logWriter`). Also remember the alerting distinction: **log-based alerting policies** fire on individual log entries and are single-project only—they cannot compute counts/rates over a window across projects. For **">15 times in 5 minutes across 3 projects"**, create a **log-based counter metric** paired with a **metric-based alerting policy** in a central **Metrics Scope**.*
+**Answer: B — Install the Ops Agent on all VMs; create a log-based counter metric + metric-based alerting policy inside a central Metrics Scope covering all three projects.**
