@@ -188,3 +188,16 @@ A platform engineering team is already standardized on Kubernetes and GitOps (Ar
 
 *Wrong/hazy pick: D — Know how GCP's IaC/packaging tools divide up: **Config Connector** (or **Config Controller**, which bundles Config Connector + Config Sync + Policy Controller) is the Kubernetes add-on that exposes GCP resources as **Kubernetes CRDs** with continuous drift reconciliation; **Helm** is a Kubernetes app package manager (charts for K8s apps only, not GCP infra); **Cloud Foundation Fabric FAST** is a multi-stage **Terraform** enterprise landing-zone toolkit; **Cloud Deployment Manager** is legacy/deprecated (superseded by Terraform/Infrastructure Manager and Config Connector).*
 **Answer: C — Config Connector (or Config Controller).**
+
+#### 19 - Load Balancing & Network Service Tiers (Passthrough vs. Proxy vs. Application LB)
+You are deploying two external-facing workloads on Google Cloud:
+1. A single-region **UDP** gaming server in `us-central1` where backend VMs must see the exact original client IP address without proxy termination.
+2. A global public **HTTPS** web storefront serving users across North America, Europe, and Asia from a single anycast IP address with Cloud CDN and Cloud Armor.
+Which Load Balancers and Network Service Tiers should you select?
+- A. Workload #1: Regional External **Passthrough Network Load Balancer** (Standard or Premium tier). Workload #2: Global External **Application Load Balancer** (**Premium Tier** required).
+- B. Workload #1: Global External **Proxy Network Load Balancer** (Standard Tier). Workload #2: Global External **Application Load Balancer** (Standard Tier).
+- C. Workload #1: Regional External **Application Load Balancer**. Workload #2: Global External **Passthrough Network Load Balancer**.
+- D. Workload #1: Internal **Passthrough Network Load Balancer** with Global Access. Workload #2: Regional External **Application Load Balancer** (Premium Tier).
+
+*Wrong pick: D — Both halves of D miss the exposure/scope requirements: (1) Workload #1 is **external-facing**, so an **Internal** Passthrough Network LB (private RFC 1918 VPC IP only) won't serve internet players—you need a **Regional External Passthrough Network LB** (handles raw **UDP** via Direct Server Return so VMs see the exact original client IP; always regional). (2) Workload #2 needs a **global** multi-region HTTPS storefront behind a **single anycast IP** with Cloud CDN and Cloud Armor—requiring a **Global External Application LB** on **Premium Tier** (Standard Tier only supports regional external LBs; Application LBs are HTTP(S) only; Proxy Network LBs are TCP/SSL only, no UDP).*
+**Answer: A — Regional External Passthrough Network LB (Standard or Premium tier) for #1; Global External Application LB (Premium Tier required) for #2.**
