@@ -224,3 +224,16 @@ You created a new GKE Standard cluster in an organization created in 2025 with a
 
 *Wrong pick: A — Two GKE mechanics to keep straight: (1) Container image pulls are performed by the **node's kubelet** using the **GKE node's IAM service account** (`gke-node-sa`), **not** the Pod's Kubernetes ServiceAccount (the Pod isn't running yet). Grant `roles/artifactregistry.reader` to `gke-node-sa` on the Artifact Registry repo or project (especially with custom node SAs and post–May 2024 orgs that don't auto-grant broad default roles). (2) Local `kubectl` authentication to GKE (Kubernetes 1.26+) requires **`gke-gcloud-auth-plugin`** installed alongside `kubectl` + `gcloud container clusters get-credentials`—not `docker login` (which is only for local Docker registry auth).*
 **Answer: B — Grant `roles/artifactregistry.reader` to the node service account `gke-node-sa`, and install `gke-gcloud-auth-plugin` alongside `kubectl` + `gcloud container clusters get-credentials`.**
+
+#### 22 - GPUs vs. TPUs & GCE Accelerator Launch Flags
+Your ML team is planning two compute workloads:
+1. Fine-tuning a custom PyTorch model containing custom CUDA kernels and frequent control-flow branching on an `a3-highgpu-1g` Compute Engine VM.
+2. Training a massive Transformer model dominated by large XLA matrix multiplications with huge batch sizes over several weeks using no custom ops in the main training loop.
+Which accelerator choices and GCE launch configuration are correct?
+- A. Use **GPUs** for #1 (`--machine-type=a3-highgpu-1g` with `--maintenance-policy=TERMINATE`, and **do not** pass `--accelerator` because GPUs are pre-attached on A3); use **Cloud TPUs** for #2 (also with `--maintenance-policy=TERMINATE`).
+- B. Use **GPUs** for #1 (`--machine-type=a3-highgpu-1g --accelerator=type=nvidia-h100-80gb,count=1 --maintenance-policy=MIGRATE`); use **Cloud TPUs** for #2.
+- C. Use **Cloud TPUs** for #1 (because custom CUDA ops compile natively to MXUs) and **GPUs** for #2.
+- D. Use **GPUs** for both with `--maintenance-policy=MIGRATE` so neither training job interrupts during host maintenance.
+
+*Wrong pick: B — Got the GPU (#1: custom CUDA kernels & frequent branching) vs. Cloud TPU (#2: massive XLA matrix multiplications, large batch sizes, no custom ops) split right, but missed two Compute Engine accelerator rules: (1) GPU and TPU VMs (and Spot VMs) **cannot live migrate**, so GCP requires `--maintenance-policy=TERMINATE` (`MIGRATE` fails); (2) on modern accelerator-optimized machine series (`A2`, `A3`, `A4`, `G2`, `G4`), GPUs are pre-attached by `--machine-type`—do **not** pass `--accelerator` (which is legacy `N1`-only).*
+**Answer: A — GPUs for #1 (`--machine-type=a3-highgpu-1g`, `--maintenance-policy=TERMINATE`, no `--accelerator`) and Cloud TPUs for #2 (`--maintenance-policy=TERMINATE`).**
