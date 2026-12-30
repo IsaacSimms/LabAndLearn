@@ -237,3 +237,17 @@ Which accelerator choices and GCE launch configuration are correct?
 
 *Wrong pick: B — Got the GPU (#1: custom CUDA kernels & frequent branching) vs. Cloud TPU (#2: massive XLA matrix multiplications, large batch sizes, no custom ops) split right, but missed two Compute Engine accelerator rules: (1) GPU and TPU VMs (and Spot VMs) **cannot live migrate**, so GCP requires `--maintenance-policy=TERMINATE` (`MIGRATE` fails); (2) on modern accelerator-optimized machine series (`A2`, `A3`, `A4`, `G2`, `G4`), GPUs are pre-attached by `--machine-type`—do **not** pass `--accelerator` (which is legacy `N1`-only).*
 **Answer: A — GPUs for #1 (`--machine-type=a3-highgpu-1g`, `--maintenance-policy=TERMINATE`, no `--accelerator`) and Cloud TPUs for #2 (`--maintenance-policy=TERMINATE`).**
+
+#### 23 - Compute Engine Backups & Cloning (Snapshots, Custom Images & Machine Images)
+An operations engineer needs three Compute Engine backup/cloning mechanisms:
+1. Automated nightly single-disk disaster-recovery backups retained for 14 days that survive source disk deletion.
+2. A fast, in-place rollback point taken right before a risky schema patch on a disk (accepting that it does not protect against disk deletion or zonal outages).
+3. A crash-consistent point-in-time clone of an existing VM along with all 3 of its attached disks, labels, and metadata.
+Which trio matches requirements #1, #2, and #3?
+- A. #1 Archive Snapshot + Snapshot Schedule; #2 Standard Snapshot; #3 Custom Image
+- B. #1 **Standard Snapshot + Snapshot Schedule** (`--max-retention-days=14`); #2 **Instant Snapshot**; #3 **Machine Image**
+- C. #1 Instant Snapshot + Snapshot Schedule; #2 Archive Snapshot; #3 Instance Template
+- D. #1 Custom Image + Snapshot Schedule; #2 Machine Image; #3 Regional Persistent Disk
+
+*Wrong pick: D — Know the 5 GCE backup/cloning options: (1) **Standard Snapshot** is the **only** snapshot type that supports **Snapshot Schedules** and survives source disk deletion for DR; (2) **Instant Snapshot** is local to the disk/zone for second-scale in-place rollback (deleted if the source disk is deleted); (3) **Archive Snapshot** is cold multi-year compliance retention (no schedules); (4) **Custom Image** captures a single **boot disk** (golden image for VMs/MIG templates); (5) **Machine Image** captures an **entire VM** including all attached disks, labels, and metadata (not usable in MIG templates).*
+**Answer: B — #1 Standard Snapshot + Snapshot Schedule; #2 Instant Snapshot; #3 Machine Image.**
