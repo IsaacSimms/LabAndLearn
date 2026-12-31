@@ -275,3 +275,13 @@ Your enterprise is connecting its on-premises data center to Google Cloud via a 
 
 *Wrong/hazy pick: C — Private ≠ Encrypted: **Cloud Interconnect** (Dedicated or Partner) provides a private physical link off the public internet, **but is NOT encrypted by default**. Encrypt it with **HA VPN over Cloud Interconnect** (L3 IPsec) or **MACsec** (L2 encryption on supported Dedicated Interconnect links). **Private Google Access (C)** only lets private GCP VMs call Google APIs (`*.googleapis.com`), and **VPC Peering (D)** only connects two GCP VPCs.*
 **Answer: B — Layer HA VPN over Cloud Interconnect (L3 IPsec) or enable MACsec (L2 encryption).**
+
+#### 26 - Workforce Identity Federation vs. GCDS vs. Workload Identity Federation
+Your company uses Microsoft Entra ID for 10,000 employees and contractors. Leadership wants those human users to sign in to the Google Cloud Console and `gcloud` using their existing Entra ID credentials **without syncing user accounts into Cloud Identity** and without purchasing Google Workspace licenses. Which service should you configure?
+- A. Workload Identity Federation (project-level pool)
+- B. Google Cloud Directory Sync (GCDS)
+- C. **Workforce Identity Federation** (organization-level pool with an OIDC or SAML 2.0 provider)
+- D. Cloud Identity manual CSV import with SAML SSO
+
+*Wrong pick: B — **GCDS** (*Google Cloud Directory Sync*) syncs on-prem AD/LDAP accounts **into Cloud Identity**, violating the sync-less requirement. Keep the 3-way split straight: **Workforce Identity Federation** (Org-level pool) = **human users** signing in from an external IdP (Entra ID, Okta) **without** syncing into Cloud Identity; **Workload Identity Federation** (Project-level pool) = **non-human workloads** (GitHub Actions, CI/CD, AWS/Azure apps); **GCDS** = syncs on-prem AD/LDAP users **into** Cloud Identity.*
+**Answer: C — Workforce Identity Federation (organization-level pool with an OIDC or SAML 2.0 provider).**
