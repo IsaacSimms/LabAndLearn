@@ -251,3 +251,27 @@ Which trio matches requirements #1, #2, and #3?
 
 *Wrong pick: D — Know the 5 GCE backup/cloning options: (1) **Standard Snapshot** is the **only** snapshot type that supports **Snapshot Schedules** and survives source disk deletion for DR; (2) **Instant Snapshot** is local to the disk/zone for second-scale in-place rollback (deleted if the source disk is deleted); (3) **Archive Snapshot** is cold multi-year compliance retention (no schedules); (4) **Custom Image** captures a single **boot disk** (golden image for VMs/MIG templates); (5) **Machine Image** captures an **entire VM** including all attached disks, labels, and metadata (not usable in MIG templates).*
 **Answer: B — #1 Standard Snapshot + Snapshot Schedule; #2 Instant Snapshot; #3 Machine Image.**
+
+#### 24 - Static Route Ordering (LPM vs. Priority) & Cloud NAT vs. Private Google Access
+A VPC has two custom static routes:
+- Route 1: destination `10.50.0.0/16`, priority `100`, next hop `gw-a`
+- Route 2: destination `10.50.4.0/24`, priority `1000`, next hop `gw-b`
+
+In the same VPC, private VMs (no external IPs) need to download OS patches from third-party public Ubuntu repositories on the internet, while still blocking unsolicited inbound internet connections. Where will traffic destined for `10.50.4.25` be routed, and what enables outbound OS patching?
+- A. Routed to `gw-a` (lower priority wins first); enable **Private Google Access** for Ubuntu repos.
+- B. Routed to `gw-b` (**Longest Prefix Match** `/24` beats `/16` before priority is compared); configure **Cloud NAT** (Public NAT on a regional Cloud Router) for third-party internet egress.
+- C. Routed via ECMP across `gw-a` and `gw-b`; assign ephemeral external IPs to the VMs.
+- D. Routed to `gw-b`; enable **Private Google Access** on the subnet for third-party Ubuntu repos.
+
+*Wrong pick: A — Two core GCP networking rules: (1) **Longest Prefix Match (LPM)** ALWAYS beats route `--priority` (`/24` beats `/16` even with priority `1000` vs `100`); priority only breaks ties between identical destination CIDRs. (2) **Private Google Access (PGA)** only reaches Google APIs (`*.googleapis.com`)—for private VMs reaching **third-party public internet endpoints** (Ubuntu repos, `apt`, GitHub) without inbound exposure, use **Public Cloud NAT** on a regional Cloud Router.*
+**Answer: B — Routed to `gw-b` (LPM `/24` beats `/16`) and configure Public Cloud NAT for third-party internet egress.**
+
+#### 25 - Encrypting Cloud Interconnect (HA VPN over Interconnect / MACsec) - hazy
+Your enterprise is connecting its on-premises data center to Google Cloud via a 10 Gbps **Dedicated Interconnect** link. Security compliance requires all traffic traversing the physical interconnect circuit to be **encrypted in transit**. What should you do?
+- A. Do nothing; Dedicated Interconnect encrypts all traffic with IPsec by default.
+- B. Layer **HA VPN over Cloud Interconnect** (L3 IPsec) or enable **MACsec** (L2 encryption on supported Dedicated Interconnect links).
+- C. Enable Private Google Access on the VPC subnet to encrypt Interconnect traffic.
+- D. Replace Dedicated Interconnect with VPC Network Peering to the on-premises router.
+
+*Wrong/hazy pick: C — Private ≠ Encrypted: **Cloud Interconnect** (Dedicated or Partner) provides a private physical link off the public internet, **but is NOT encrypted by default**. Encrypt it with **HA VPN over Cloud Interconnect** (L3 IPsec) or **MACsec** (L2 encryption on supported Dedicated Interconnect links). **Private Google Access (C)** only lets private GCP VMs call Google APIs (`*.googleapis.com`), and **VPC Peering (D)** only connects two GCP VPCs.*
+**Answer: B — Layer HA VPN over Cloud Interconnect (L3 IPsec) or enable MACsec (L2 encryption).**
