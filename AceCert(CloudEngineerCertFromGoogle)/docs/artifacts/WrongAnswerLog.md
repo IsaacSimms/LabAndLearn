@@ -285,3 +285,17 @@ Your company uses Microsoft Entra ID for 10,000 employees and contractors. Leade
 
 *Wrong pick: B — **GCDS** (*Google Cloud Directory Sync*) syncs on-prem AD/LDAP accounts **into Cloud Identity**, violating the sync-less requirement. Keep the 3-way split straight: **Workforce Identity Federation** (Org-level pool) = **human users** signing in from an external IdP (Entra ID, Okta) **without** syncing into Cloud Identity; **Workload Identity Federation** (Project-level pool) = **non-human workloads** (GitHub Actions, CI/CD, AWS/Azure apps); **GCDS** = syncs on-prem AD/LDAP users **into** Cloud Identity.*
 **Answer: C — Workforce Identity Federation (organization-level pool with an OIDC or SAML 2.0 provider).**
+
+#### 27 - Database Fleet Health & Diagnostics (Database Center, Cloud Trace & Query Insights)
+Your SRE team operates dozens of Cloud SQL, AlloyDB, Spanner, and Firestore databases across 12 projects, plus microservices on Cloud Run. They want:
+1. A single AI-assisted dashboard to check database fleet health, backup gaps, and NIST 800-53 compliance across all 12 projects.
+2. A tool to find which microservice hop is adding 800 ms of latency to checkout requests.
+3. A tool to identify missing indexes on a slow Cloud SQL PostgreSQL database.
+Which trio of tools matches requirements #1, #2, and #3?
+- A. #1 **Database Center**; #2 **Cloud Trace**; #3 **Query Insights & Index Advisor**
+- B. #1 Cloud Profiler; #2 Personalized Service Health; #3 Cloud Asset Inventory
+- C. #1 BigQuery Studio; #2 Cloud Profiler; #3 Active Assist Idle VM Recommender
+- D. #1 Cloud Hub; #2 VPC Flow Logs; #3 Managed Service for Prometheus
+
+*Wrong pick: D — Know the diagnostic/observability trigger words: (1) **Database Center** = AI-assisted multi-engine DB fleet dashboard across projects for health, backup gaps, and **NIST 800-53** compliance (not Cloud Hub, which is general app-centric ops); (2) **Cloud Trace** = distributed request latency across microservice hops (not VPC Flow Logs, which only sample network packets, and not Cloud Profiler, which inspects in-process CPU/heap flame graphs); (3) **Query Insights & Index Advisor** = slow SQL query diagnostics & missing index recommendations on Cloud SQL/AlloyDB/Spanner (not Managed Service for Prometheus, which collects time-series metrics).*
+**Answer: A — #1 Database Center; #2 Cloud Trace; #3 Query Insights & Index Advisor.**
