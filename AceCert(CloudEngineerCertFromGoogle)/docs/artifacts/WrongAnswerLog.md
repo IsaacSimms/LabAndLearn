@@ -333,3 +333,17 @@ An AI prototyping team runs **only** the `Gemini API` inside a dedicated sandbox
 
 *Wrong pick: A — Standard (alerts-only) budgets still never stop spend (so general workloads like Compute Engine, GKE, BigQuery, multi-project, or folder/org scopes still require Budget → Pub/Sub → Cloud Run / Cloud Run function → disable billing / stop resources). However, Google Cloud now has a narrow exception: native **spend cap budgets** automatically pause usage at 100% gross estimated list-price spend **only** when scoped to a **single project** + **single eligible API service** (`Gemini API`, `Gemini Enterprise Agent Platform / Vertex AI`, `Cloud Run`, or `Cloud Run functions`) on a **monthly** schedule. Watch out for absolute distractors like "never pause usage natively under any circumstance."*
 **Answer: C — Create a native Cloud Billing spend cap budget scoped to the single project `gemini-lab` and the single eligible API service (`Gemini API`) on a monthly schedule.**
+
+#### 31 - VPC Peering Custom Routes, HA VPN / BGP & Internal LB Global Access - hazy
+Your central `hub-vpc` in `us-central1` connects to an on-premises data center via HA VPN with dynamic BGP routes managed by Cloud Router. `hub-vpc` also hosts a regional Internal Application Load Balancer in `us-central1`. You establish VPC Network Peering between `hub-vpc` and `spoke-vpc` (which has workloads in `us-east1`). Two connectivity failures occur:
+1. VMs in `spoke-vpc` can reach `hub-vpc` subnets, but **cannot** reach on-premises subnets learned over `hub-vpc`'s BGP session.
+2. VMs in `us-east1` (and on-premises clients) **cannot** reach `hub-vpc`'s Internal Application Load Balancer in `us-central1`.
+Which two actions resolve both issues? (Choose two)
+- A. Enable `--export-custom-routes` on `hub-vpc`'s peering configuration and `--import-custom-routes` on `spoke-vpc`'s peering configuration (plus ensure on-prem return routes exist).
+- B. Convert both `hub-vpc` and `spoke-vpc` to Auto-mode VPCs so BGP routes propagate transitively.
+- C. Replace the Internal Application Load Balancer with a Regional External Passthrough Network Load Balancer on Standard Tier.
+- D. Enable Global Access on the regional Internal Application Load Balancer in `us-central1`.
+- E. Peer `spoke-vpc` to a third VPC so transitive VPC peering activates custom route exchange automatically.
+
+*Hazy note: Needed to review **HA VPN** (managed IPsec VPN over the public internet with 2 redundant interfaces / 2+ tunnels for 99.99% SLA; requires dynamic **BGP** routing via **Cloud Router**, unlike legacy Classic VPN) and **BGP** (Border Gateway Protocol — dynamic route exchange between on-prem routers and Cloud Router; BGP routes count as **custom routes** in GCP). Remember the two fixes: (1) VPC Network Peering exchanges subnet routes automatically, **not** custom routes (static or BGP), so both sides must opt in (`--export-custom-routes` on `hub-vpc` + `--import-custom-routes` on `spoke-vpc`, plus return routes on-prem); (2) Regional Internal Load Balancers only accept same-region clients by default—enable **Global Access** to allow other regions (`us-east1`) and on-prem clients to reach them. Also note VPC Peering is strictly **non-transitive**, and Auto → Custom VPC conversion is one-way.*
+**Answers: A and D.**
