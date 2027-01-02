@@ -309,3 +309,17 @@ Your company uses Google Workspace (`example.com`) and just provisioned its Goog
 
 *Wrong pick: B — Domain users do **not** receive `roles/resourcemanager.organizationAdmin` by default (only the Google Workspace/Cloud Identity Super Admin can delegate Organization Admin explicitly), and GCP IAM roles are managed in Cloud IAM rather than via Google Admin console. Instead, when a traditional domain-backed GCP Organization is created, Google automatically grants `roles/resourcemanager.projectCreator` and `roles/billing.creator` to the entire domain (`domain:example.com`) at the Org level so existing workflows keep working; remove both domain-wide bindings and restrict them to a designated provisioning group or automation service account.*
 **Answer: A — Remove the default domain-wide `roles/resourcemanager.projectCreator` and `roles/billing.creator` bindings at the Organization level and grant them only to a designated provisioning group or automation service account.**
+
+#### 29 - Database & Cache Selection (AlloyDB, Bigtable & Memorystore for Valkey)
+You are selecting managed data stores for three workloads in an e-commerce platform:
+1. A core PostgreSQL operational database that requires 4× higher transactional throughput than standard PostgreSQL **plus** a built-in columnar engine to run real-time analytical queries (HTAP) on live tables without ETL lag.
+2. An IoT telemetry pipeline ingesting 2 million single-key sensor events per second at single-digit millisecond latency, scaling horizontally to petabytes.
+3. A new sub-millisecond shopping-cart cache needing open-source Redis-protocol compatibility and Private Service Connect, avoiding deprecated caching engines.
+Which trio of Google Cloud services should you select?
+- A. #1 **AlloyDB for PostgreSQL**; #2 **Cloud Bigtable**; #3 **Memorystore for Valkey**
+- B. #1 Cloud SQL Enterprise; #2 Firestore in Datastore mode; #3 Memorystore for Memcached
+- C. #1 BigQuery; #2 Cloud Spanner; #3 Cloud Storage FUSE
+- D. #1 Cloud Spanner; #2 AlloyDB for PostgreSQL; #3 Memorystore for Memcached
+
+*Wrong pick: C — All three choices in C mismatch the workload model: (1) **BigQuery** is an analytical data warehouse (OLAP-only), not a transactional PostgreSQL database—use **AlloyDB for PostgreSQL** for 4× Postgres OLTP throughput plus a built-in columnar engine (HTAP) without ETL lag (Cloud SQL Enterprise lacks the columnar HTAP engine); (2) **Cloud Spanner** is a globally consistent relational ACID SQL DB—for 2M single-key IoT writes/sec at single-digit-ms latency and petabyte scale, use **Cloud Bigtable** (wide-column NoSQL); (3) **Cloud Storage FUSE** mounts GCS buckets as a filesystem, not a sub-ms in-memory cache—use **Memorystore for Valkey** for open-source Redis-protocol compatibility + Private Service Connect (**Memorystore for Memcached** is deprecated for new builds).*
+**Answer: A — #1 AlloyDB for PostgreSQL; #2 Cloud Bigtable; #3 Memorystore for Valkey.**
